@@ -50,8 +50,8 @@ skill（SKILL.md）とネイティブサブエージェントの組み合わせ�
 
 ## 現状
 
-- リポジトリは未初期化（git 未設定・コード未作成）。最初のタスクは skill の
-  雛形作成と advisor プロンプトの設計から。
+- 設計確定済み: `docs/superpowers/specs/2026-07-21-codex-advisor-skill-design.md` が
+  真実源。実装は未着手。
 - 調査済み一次情報: OpenAI 公式 docs（learn.chatgpt.com / developers.openai.com/codex）、
   openai/codex の `codex-rs/core-skills/src/loader.rs`（skill 探索パス）、
   `codex-rs/features/src/lib.rs`（`multi_agent` デフォルト有効）。
