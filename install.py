@@ -44,3 +44,73 @@ def upsert_fragment(agents_md: Path, fragment: str, dry_run: bool = False) -> st
         agents_md.parent.mkdir(parents=True, exist_ok=True)
         agents_md.write_text(new_text, encoding="utf-8")
     return action
+
+
+import argparse
+import shutil
+import sys
+
+
+def install_files(skills_dir: Path, agents_dir: Path, dry_run: bool = False) -> list[str]:
+    """skill ディレクトリとエージェント TOML を宛先へコピーする。"""
+    jobs = [
+        (REPO_ROOT / ".agents" / "skills" / "advisor", skills_dir / "advisor", "dir"),
+        (REPO_ROOT / ".codex" / "agents" / "advisor.toml", agents_dir / "advisor.toml", "file"),
+    ]
+    copied: list[str] = []
+    for src, dst, kind in jobs:
+        if not dry_run:
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            if kind == "dir":
+                shutil.copytree(src, dst, dirs_exist_ok=True)
+            else:
+                shutil.copy2(src, dst)
+        copied.append(str(dst))
+    return copied
+
+
+NEXT_STEPS = """
+インストール完了。次を確認してください:
+
+1. 対象プロジェクトが Codex で trusted になっていること
+   （untrusted だと .codex/ の設定は黙って無視されます。codex 内で確認）
+2. 動作確認: codex を起動 → /skills で advisor が見えること
+   → 玩具タスクで `$advisor plan` を1回テスト発火 → /agent で spawn を確認
+3. 発火状況は .advisor/log.tsv で観測できます
+"""
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="advisor skill installer")
+    parser.add_argument("target", nargs="?", default=None, help="対象リポジトリ（省略時: カレント）")
+    parser.add_argument("--user", action="store_true", help="ユーザースコープへ配置")
+    parser.add_argument("--dry-run", action="store_true", help="変更のプレビューのみ")
+    args = parser.parse_args(argv)
+
+    if args.user and args.target is not None:
+        print("error: 対象パスと --user は同時に指定できません", file=sys.stderr)
+        return 2
+
+    if args.user:
+        home = Path.home()
+        skills_dir = home / ".agents" / "skills"
+        agents_dir = home / ".codex" / "agents"
+        agents_md = home / ".codex" / "AGENTS.md"
+    else:
+        target = Path(args.target or ".").resolve()
+        skills_dir = target / ".agents" / "skills"
+        agents_dir = target / ".codex" / "agents"
+        agents_md = target / "AGENTS.md"
+
+    prefix = "[dry-run] " if args.dry_run else ""
+    for dst in install_files(skills_dir, agents_dir, dry_run=args.dry_run):
+        print(f"{prefix}copy -> {dst}")
+    action = upsert_fragment(agents_md, load_fragment(), dry_run=args.dry_run)
+    print(f"{prefix}AGENTS.md: {action} ({agents_md})")
+    if not args.dry_run:
+        print(NEXT_STEPS)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
