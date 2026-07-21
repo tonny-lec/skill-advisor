@@ -49,7 +49,7 @@ and one line explaining why. Do not omit sections.
 Append one line to `.advisor/log.tsv` (create the directory if needed):
 
 ```bash
-mkdir -p .advisor && printf '%s\t%s\t%s\n' "$(date -Iseconds)" "<mode>" "<one-line topic>" >> .advisor/log.tsv
+mkdir -p .advisor && printf '%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "<mode>" "<one-line topic>" >> .advisor/log.tsv
 ```
 
 If this fails for any reason, continue anyway — the log is observability,

@@ -23,11 +23,35 @@ def load_fragment() -> str:
     return (REPO_ROOT / "fragments" / "agents-md-advisor.md").read_text(encoding="utf-8")
 
 
+def _validate_markers(agents_md: Path, text: str) -> None:
+    """BEGIN/END マーカーが単一かつ正しい順序であることを確認する。
+
+    いずれかのマーカーが存在する場合のみ検証し、違反時は書き込み前に
+    ValueError を送出する。
+    """
+    begin_count = text.count(BEGIN)
+    end_count = text.count(END)
+    if begin_count == 0 and end_count == 0:
+        return
+    if begin_count != 1 or end_count != 1:
+        raise ValueError(
+            f"{agents_md}: advisor マーカーの数が不正です "
+            f"(begin={begin_count}, end={end_count})。手動で修復してください。"
+        )
+    if text.index(BEGIN) > text.index(END):
+        raise ValueError(
+            f"{agents_md}: advisor マーカーの順序が不正です "
+            f"(<!-- advisor:end --> が <!-- advisor:begin --> より前にあります)。"
+            "手動で修復してください。"
+        )
+
+
 def upsert_fragment(agents_md: Path, fragment: str, dry_run: bool = False) -> str:
     """AGENTS.md にマーカー付き断片を作成/挿入/更新する。冪等。"""
     fragment = fragment.strip() + "\n"
     if agents_md.exists():
         text = agents_md.read_text(encoding="utf-8")
+        _validate_markers(agents_md, text)
         if BEGIN in text and END in text:
             pre = text.split(BEGIN, 1)[0]
             post = text.split(END, 1)[1].lstrip("\n")
@@ -103,9 +127,16 @@ def main(argv: list[str] | None = None) -> int:
         agents_md = target / "AGENTS.md"
 
     prefix = "[dry-run] " if args.dry_run else ""
-    for dst in install_files(skills_dir, agents_dir, dry_run=args.dry_run):
-        print(f"{prefix}copy -> {dst}")
-    action = upsert_fragment(agents_md, load_fragment(), dry_run=args.dry_run)
+    if not args.user and target == REPO_ROOT:
+        print(f"{prefix}skip copy: target はこのリポジトリ自身（既にソースレイアウト）")
+    else:
+        for dst in install_files(skills_dir, agents_dir, dry_run=args.dry_run):
+            print(f"{prefix}copy -> {dst}")
+    try:
+        action = upsert_fragment(agents_md, load_fragment(), dry_run=args.dry_run)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
     print(f"{prefix}AGENTS.md: {action} ({agents_md})")
     if not args.dry_run:
         print(NEXT_STEPS)

@@ -1,6 +1,8 @@
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import install
@@ -118,3 +120,66 @@ def test_main_dry_run_changes_nothing(tmp_path, capsys):
     assert not (tmp_path / ".agents").exists()
     assert not (tmp_path / "AGENTS.md").exists()
     assert "dry-run" in capsys.readouterr().out
+
+
+def test_main_self_target_is_safe(capsys):
+    agents_md = install.REPO_ROOT / "AGENTS.md"
+    before = agents_md.read_bytes()
+
+    rc = install.main([str(install.REPO_ROOT)])
+
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "skip copy" in out
+    after = agents_md.read_bytes()
+    assert after == before
+
+
+def test_upsert_refuses_end_before_begin(tmp_path):
+    agents_md = tmp_path / "AGENTS.md"
+    broken = "# Project\n\n<!-- advisor:end -->\nstuff\n<!-- advisor:begin -->\n"
+    agents_md.write_text(broken, encoding="utf-8")
+
+    with pytest.raises(ValueError):
+        install.upsert_fragment(agents_md, FRAG)
+
+    assert agents_md.read_text(encoding="utf-8") == broken
+
+
+def test_upsert_refuses_duplicate_marker_pairs(tmp_path):
+    agents_md = tmp_path / "AGENTS.md"
+    broken = (
+        "# Project\n\n"
+        "<!-- advisor:begin -->\nold1\n<!-- advisor:end -->\n"
+        "<!-- advisor:begin -->\nold2\n<!-- advisor:end -->\n"
+    )
+    agents_md.write_text(broken, encoding="utf-8")
+
+    with pytest.raises(ValueError):
+        install.upsert_fragment(agents_md, FRAG)
+
+    assert agents_md.read_text(encoding="utf-8") == broken
+
+
+def test_upsert_refuses_dangling_begin(tmp_path):
+    agents_md = tmp_path / "AGENTS.md"
+    broken = "# Project\n\n<!-- advisor:begin -->\nstuff without end\n"
+    agents_md.write_text(broken, encoding="utf-8")
+
+    with pytest.raises(ValueError):
+        install.upsert_fragment(agents_md, FRAG)
+
+    assert agents_md.read_text(encoding="utf-8") == broken
+
+
+def test_main_reports_malformed_agents_md(tmp_path, capsys):
+    agents_md = tmp_path / "AGENTS.md"
+    broken = "# Project\n\n<!-- advisor:end -->\nstuff\n<!-- advisor:begin -->\n"
+    agents_md.write_text(broken, encoding="utf-8")
+
+    rc = install.main([str(tmp_path)])
+
+    assert rc == 1
+    assert agents_md.read_text(encoding="utf-8") == broken
+    err = capsys.readouterr().err
+    assert "AGENTS.md" in err
