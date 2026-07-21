@@ -50,8 +50,11 @@ skill（SKILL.md）とネイティブサブエージェントの組み合わせ�
 
 ## 現状
 
-- 設計確定済み: `docs/superpowers/specs/2026-07-21-codex-advisor-skill-design.md` が
-  真実源。実装は未着手。
+- v1 実装完了・main マージ済み（2026-07-21）。設計の真実源は
+  `docs/superpowers/specs/2026-07-21-codex-advisor-skill-design.md`。
+- 未実施: Codex 実機での手動受け入れ（計画 Task 6 Step 2 の手順を参照）。
+- 既知の任意ポリッシュ: AGENTS.md が不正な導入先ではファイルコピーが先行し
+  部分インストールになる（冪等なので再実行で完了する。install.py:main）。
 - 調査済み一次情報: OpenAI 公式 docs（learn.chatgpt.com / developers.openai.com/codex）、
   openai/codex の `codex-rs/core-skills/src/loader.rs`（skill 探索パス）、
   `codex-rs/features/src/lib.rs`（`multi_agent` デフォルト有効）。
