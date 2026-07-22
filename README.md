@@ -44,8 +44,11 @@ executor（いつもの Codex）が3つの決定ポイントで、read-only の 
 - **git worktree**: worktree 内ではプロジェクトスコープの `.codex/` 設定が
   無視される既知 issue がある（openai/codex#27133）。worktree 運用が主なら
   `--user` インストールを推奨。
+- **model 指定は必須**: カスタムエージェント TOML の `model` を省略すると
+  サブエージェントが起動しない事象を実機で確認済み（2026-07-22）。
+  `advisor.toml` は `gpt-5.6-terra` を既定で固定している。別モデルに変える場合も
+  `model` 行を削除しないこと。
 - **モデルティア**: advisor には executor と同等以上のモデルティアを使うこと。
-  `advisor.toml` の `model` コメントを参照。
 - **発火の観測**: AGENTS.md ルールは発火率を上げる装置であり保証ではない。
   `$advisor` の実行は `.advisor/log.tsv`（日時・モード・相談内容）に1行ずつ
   記録されるので、決定ポイントを素通りしていないか時々確認する。素通りが
