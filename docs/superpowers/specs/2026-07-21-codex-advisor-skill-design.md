@@ -31,7 +31,7 @@ Claude Code の Advisor Tool（executor モデルが決定ポイントで高能�
 | 構成 | 単一 skill `$advisor`（モード引数 plan/stuck/done）+ 単一カスタムエージェント |
 | トリガー | AGENTS.md へのルール追記（マーカー付き断片） |
 | 情報受渡 | executor が構造化ブリーフを作成、advisor は read-only で自ら裏取り |
-| モデル | モデル名は固定せず `model_reasoning_effort = "high"`。ティアの推奨は文書で案内 |
+| モデル | `model = "gpt-5.6-terra"` を明示 + `model_reasoning_effort = "high"`（2026-07-22 変更。当初はモデル非固定だったが、spawn の安定性確保とレビュー役のティア保証のため固定に切り替え） |
 | 配布 | install.py（uv + PEP 723 単一ファイル）同梱 |
 
 ## リポジトリ構成

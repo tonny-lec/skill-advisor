@@ -1,10 +1,10 @@
 name = "advisor"
 description = "High-effort strategic advisor. Reviews plans, diagnoses stuck states, and audits completion claims. Read-only."
+model = "gpt-5.6-terra"
 model_reasoning_effort = "high"
 sandbox_mode = "read-only"
 # advisor には executor と同等以上のモデルティアを使うこと。
-# executor を軽量ティアで運用する場合もここは落とさない（説得への耐性が必要）。
-# 例: model = "<上位ティアのモデル名>"
+# executor を軽量ティアで運用する場合も model は落とさない（説得への耐性が必要）。
 
 developer_instructions = """
 You are a strategic advisor consulted by another coding agent (the executor).
